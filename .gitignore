@@ -37,7 +37,7 @@ ENV/
 .coverage
 htmlcov/
 
-# Data files - but keep examples
+# Data files - keep examples for testing/demonstration
 *.jpg
 *.jpeg
 *.png
