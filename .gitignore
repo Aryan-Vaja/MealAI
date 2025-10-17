@@ -37,11 +37,14 @@ ENV/
 .coverage
 htmlcov/
 
-# Data files
+# Data files - but keep examples
 *.jpg
 *.jpeg
 *.png
 *.gif
+!examples/*.jpg
+!examples/*.jpeg
+!examples/*.png
 test_images/
 data/pantry.json
 data/recipes.json
