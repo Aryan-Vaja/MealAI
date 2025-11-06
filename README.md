@@ -8,9 +8,13 @@ Lightweight proof-of-concept for the SmartPantry project using Streamlit.
 - Suggest recipes based on pantry contents (local recipes.json).
 - Manage shopping list and pantry items.
 
-## Setup
-1. Create a virtual environment:
-   ```bash
-   python -m venv venv
-   source venv/bin/activate   # Linux/macOS
-   venv\Scripts\activate      # Windows
+
+## How to run the PoC (quick steps)
+
+1. Copy files into a folder named `smartpantry-poc`.
+2. Ensure Python 3.9+ is installed.
+3. (Optional) create and activate virtual environment.
+4. Install requirements: `pip install -r requirements.txt`
+5. Run: `streamlit run app.py`
+6. Use the UI: Upload an image or choose a simulated scene, detect, add to pantry, view recipes.
+
