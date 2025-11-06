@@ -1,0 +1,4 @@
+streamlit>=1.20
+pandas>=1.5
+ultralytics>=8.0   # not used here, but placeholder if you later replace stub
+Pillow>=9.0

@@ -1,0 +1,28 @@
+[
+    {
+      "title": "Simple Omelette",
+      "ingredients": ["egg", "milk", "salt", "pepper"],
+      "instructions": "Beat eggs with milk, season, and cook in a pan."
+    },
+    {
+      "title": "Pasta with Tomato Sauce",
+      "ingredients": ["pasta", "tomato sauce", "olive oil", "parmesan"],
+      "instructions": "Cook pasta. Heat sauce. Combine and grate parmesan on top."
+    },
+    {
+      "title": "Fruit Salad",
+      "ingredients": ["apple", "banana", "orange"],
+      "instructions": "Chop all fruits and mix in a bowl."
+    },
+    {
+      "title": "Toast with Butter",
+      "ingredients": ["bread", "butter"],
+      "instructions": "Toast the bread and spread butter."
+    },
+    {
+      "title": "Egg and Bread Breakfast",
+      "ingredients": ["egg", "bread"],
+      "instructions": "Fry the egg and serve on toasted bread."
+    }
+  ]
+  
