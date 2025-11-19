@@ -7,9 +7,11 @@ Integrates with Spoonacular API.
 import os
 import requests
 from typing import List, Dict
+from dotenv import load_dotenv
 
+load_dotenv()
 
-API_KEY = "563a766cb58d4ce2aa6bd2137540b866"
+API_KEY = os.getenv("SPOONACULAR_API_KEY")
 BASE_URL = "https://api.spoonacular.com/recipes/findByIngredients"
 
 
