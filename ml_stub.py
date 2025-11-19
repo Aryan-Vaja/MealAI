@@ -1,56 +1,50 @@
-# ml_stub.py
+# ml_stub.py (replaced with actual YOLOv8 inference)
 """
-ML stub to simulate ingredient detection.
-
-Functions:
-    detect_ingredients_from_image(image_bytes: bytes, hint: str) -> List[Dict]
+Real image detection using Ultralytics YOLOv8.
 """
 
 from typing import List, Dict
-import random
+from PIL import Image
+from ultralytics import YOLO
+import io
+
+# Load YOLO model once (can be custom-trained or pretrained)
+# For best results, use a model fine-tuned on food datasets.
+MODEL_PATH = "yolov8n.pt"  # Pretrained COCO model (includes common foods)
+model = YOLO(MODEL_PATH)
 
 
 def detect_ingredients_from_image(image_bytes: bytes, hint: str = None) -> List[Dict]:
     """
-    Simulate detection of ingredients.
-
-    - If `hint` maps to a known scene, return that scene's items.
-    - If `image_bytes` filename-like hint contains a keyword, try to infer.
-    - Otherwise return a random scene for demo purposes.
-
-    Each detection is a dict: {"label": str, "confidence": float}
+    Run YOLOv8 inference on an uploaded image and return detections.
     """
-    scenes = {
-        "Breakfast (eggs, milk, bread)": [
-            {"label": "egg", "confidence": 0.95},
-            {"label": "milk", "confidence": 0.92},
-            {"label": "bread", "confidence": 0.88},
-        ],
-        "Fruits (apple, banana, orange)": [
-            {"label": "apple", "confidence": 0.96},
-            {"label": "banana", "confidence": 0.93},
-            {"label": "orange", "confidence": 0.90},
-        ],
-        "Pasta shelf (pasta, tomato sauce, parmesan)": [
-            {"label": "pasta", "confidence": 0.94},
-            {"label": "tomato sauce", "confidence": 0.90},
-            {"label": "parmesan", "confidence": 0.85},
-        ],
-    }
+    if image_bytes is None:
+        return []
 
-    # Try exact hint match
-    if hint in scenes:
-        return scenes[hint]
+    # Read the uploaded image
+    img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
 
-    # Heuristic keyword check (hint may be filename or None)
-    if hint:
-        s = hint.lower()
-        if "egg" in s or "breakfast" in s:
-            return scenes["Breakfast (eggs, milk, bread)"]
-        if "fruit" in s or "apple" in s or "banana" in s:
-            return scenes["Fruits (apple, banana, orange)"]
-        if "pasta" in s or "sauce" in s:
-            return scenes["Pasta shelf (pasta, tomato sauce, parmesan)"]
+    # Perform inference
+    results = model(img)
 
-    # Fallback: pick a random scene
-    return random.choice(list(scenes.values()))
+    detections = []
+    for r in results:
+        boxes = r.boxes
+        for box in boxes:
+            cls = model.names[int(box.cls)]
+            conf = float(box.conf)
+            # Filter: include only food-related classes
+            if cls.lower() in FOOD_KEYWORDS:
+                detections.append({"label": cls.lower(), "confidence": round(conf, 2)})
+
+    # Sort by confidence
+    detections.sort(key=lambda x: x["confidence"], reverse=True)
+    return detections
+
+
+# Optional: define simple whitelist of food items (from COCO dataset)
+FOOD_KEYWORDS = {
+    "banana", "apple", "orange", "broccoli", "carrot", "hot dog",
+    "pizza", "donut", "cake", "bottle", "bowl", "cup", "sandwich",
+    "spoon", "fork", "knife", "wine glass"
+}

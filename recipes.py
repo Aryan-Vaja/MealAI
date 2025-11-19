@@ -1,47 +1,56 @@
 # recipes.py
 """
-Load recipes from JSON and score them against pantry items.
-
-Each recipe is:
-{
-    "title": str,
-    "ingredients": [str, ...],
-    "instructions": str (optional)
-}
+Recipe fetching and scoring for SmartPantry.
+Integrates with Spoonacular API.
 """
 
-import json
-from pathlib import Path
+import os
+import requests
 from typing import List, Dict
 
 
-def load_recipes(path: Path) -> List[Dict]:
-    with open(path, encoding="utf-8") as fh:
-        data = json.load(fh)
-    return data
+API_KEY = "563a766cb58d4ce2aa6bd2137540b866"
+BASE_URL = "https://api.spoonacular.com/recipes/findByIngredients"
 
 
-def score_recipes(recipes: List[Dict], pantry_items: List[str], top_k: int = 5) -> List[Dict]:
-    pantry_set = set(i.lower().strip() for i in pantry_items)
-    scored = []
-    for r in recipes:
-        ingredients = [ing.lower().strip() for ing in r.get("ingredients", [])]
-        used = [ing for ing in ingredients if ing in pantry_set]
-        missing = [ing for ing in ingredients if ing not in pantry_set]
-        # Simple scoring: proportion of ingredients available, penalise missing count
-        if ingredients:
-            score = len(used) / len(ingredients) - 0.1 * len(missing)
-        else:
-            score = 0
-        scored.append(
-            {
-                "title": r.get("title", "Unknown"),
-                "ingredients": ingredients,
-                "used": used,
-                "missing": missing,
-                "score": score,
-                "instructions": r.get("instructions", ""),
-            }
-        )
-    scored_sorted = sorted(scored, key=lambda x: x["score"], reverse=True)
-    return scored_sorted[:top_k]
+def fetch_recipes_from_api(ingredients: List[str], max_results: int = 5) -> List[Dict]:
+    """
+    Query Spoonacular for recipes based on given ingredients.
+    """
+    if not API_KEY:
+        raise ValueError("Missing Spoonacular API key. Please set SPOONACULAR_API_KEY in .env")
+
+    ingredients_str = ",".join(ingredients)
+    params = {
+        "ingredients": ingredients_str,
+        "number": max_results,
+        "ranking": 2,  # prioritize recipes that use more ingredients
+        "ignorePantry": True,
+        "apiKey": API_KEY,
+    }
+
+    response = requests.get(BASE_URL, params=params, timeout=10)
+    response.raise_for_status()
+
+    data = response.json()
+    recipes = []
+    for item in data:
+        recipes.append({
+            "title": item.get("title"),
+            "used": [i["name"] for i in item.get("usedIngredients", [])],
+            "missing": [i["name"] for i in item.get("missedIngredients", [])],
+            "image": item.get("image"),
+            "id": item.get("id"),
+        })
+    return recipes
+
+
+def fetch_recipe_details(recipe_id: int) -> Dict:
+    """
+    Get full recipe details (instructions, etc.) from Spoonacular.
+    """
+    url = f"https://api.spoonacular.com/recipes/{recipe_id}/information"
+    params = {"apiKey": API_KEY}
+    res = requests.get(url, params=params, timeout=10)
+    res.raise_for_status()
+    return res.json()

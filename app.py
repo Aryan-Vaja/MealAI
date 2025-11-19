@@ -17,7 +17,7 @@ import streamlit as st
 
 from db import PantryDB
 from ml_stub import detect_ingredients_from_image
-from recipes import load_recipes, score_recipes
+from recipes import fetch_recipes_from_api, fetch_recipe_details
 from utils import format_datetime
 
 # Constants
@@ -103,24 +103,24 @@ def scan_page() -> None:
         st.table(detected_df)
 
         to_add = []
-        for d in detections:
+
+        for i, d in enumerate(detections):
             label = d["label"]
             conf = d["confidence"]
+
+            # Use index 'i' to make keys unique
             qty = st.number_input(
-                f"Add quantity for '{label}'", min_value=0, step=1, key=f"qty_{label}"
+                f"Add quantity for '{label}' ({conf:.2f})",
+                min_value=0,
+                step=1,
+                key=f"qty_{label}_{i}",
             )
-            add_btn = st.checkbox(f"Add '{label}' to pantry", key=f"add_{label}")
+            add_btn = st.checkbox(
+                f"Add '{label}' to pantry (#{i + 1})",
+                key=f"add_{label}_{i}",
+            )
             if add_btn and qty > 0:
                 to_add.append((label, qty, conf))
-
-        if st.button("Commit to Pantry"):
-            if not to_add:
-                st.warning("No items selected to add. Use the checkboxes and quantities.")
-            else:
-                for label, qty, conf in to_add:
-                    db.add_item(label, qty)
-                st.success("Items added to pantry.")
-                st.experimental_rerun()
 
     # Show last scan time
     last = db.get_last_scan_time()
@@ -158,36 +158,41 @@ def pantry_page() -> None:
 
 
 def recipes_page() -> None:
-    """Recipe suggestion page."""
-    st.header("Recipe suggestions")
-    recipes = load_recipes(RECIPES_FILE)
-    pantry_items = db.get_item_names()
-    st.write("Current pantry items:", pantry_items)
+    """Recipe suggestion page (live via Spoonacular)."""
+    st.header("Recipe Suggestions (Live)")
 
+    pantry_items = db.get_item_names()
     if not pantry_items:
         st.info("Pantry empty — add items to see recipe suggestions.")
         return
 
-    results = score_recipes(recipes, pantry_items, top_k=5)
-    for r in results:
-        st.subheader(r["title"])
-        st.markdown(f"**Score:** {r['score']:.2f}")
-        st.markdown(f"**Uses:** {', '.join(r['used'])}")
-        st.markdown(f"**Missing:** {', '.join(r['missing']) if r['missing'] else 'None'}")
-        with st.expander("Ingredients"):
-            for i in r["ingredients"]:
-                st.write(f"- {i}")
-        with st.expander("Instructions"):
-            st.write(r.get("instructions", "No instructions in dataset."))
+    st.write("Using ingredients:", ", ".join(pantry_items))
 
-    # Create shopping list for top recipe
-    if results:
-        top = results[0]
-        if st.button("Add missing items of top recipe to shopping list"):
-            for m in top["missing"]:
-                db.add_shopping_item(m)
-            st.success("Missing items added to shopping list.")
+    if st.button("Get Recipes"):
+        with st.spinner("Fetching recipes..."):
+            try:
+                recipes = fetch_recipes_from_api(pantry_items)
+                if not recipes:
+                    st.warning("No recipes found for your current pantry items.")
+                    return
+            except Exception as e:
+                st.error(f"Error fetching recipes: {e}")
+                return
 
+            for r in recipes:
+                st.subheader(r["title"])
+                st.image(r["image"], width=300)
+                st.markdown(f"**Uses:** {', '.join(r['used'])}")
+                st.markdown(f"**Missing:** {', '.join(r['missing']) or 'None'}")
+
+                with st.expander("Show full recipe"):
+                    try:
+                        details = fetch_recipe_details(r["id"])
+                        st.write(details.get("summary", "No summary available."))
+                        st.markdown("### Instructions")
+                        st.write(details.get("instructions", "No instructions provided."))
+                    except Exception as e:
+                        st.error(f"Failed to fetch details: {e}")
 
 def shopping_list_page() -> None:
     """Show and manage shopping list."""
